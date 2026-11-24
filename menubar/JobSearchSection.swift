@@ -129,6 +129,13 @@ final class JobSearchSection: NSObject, BarSection {
         }
     }
 
+    /// Switched off in MacBar: stop watching the runner's files. The scheduled
+    /// searches themselves belong to launchd and carry on.
+    func deactivate() {
+        timer?.invalidate()
+        timer = nil
+    }
+
     func refresh(force: Bool) { read() }
 
     private func read() {

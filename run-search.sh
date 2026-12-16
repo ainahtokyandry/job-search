@@ -7,8 +7,8 @@
 # slot" also gives catch-up for free — a slot missed while the Mac was asleep or off
 # runs at the next heartbeat after wake.
 #
-#   run-search.sh            run only if a scheduled slot is due
-#   run-search.sh --force    run right now, ignoring the schedule
+#   run-search.sh            run only if a scheduled slot is due and not paused
+#   run-search.sh --force    run right now, ignoring the schedule and any pause
 
 set -euo pipefail
 
@@ -23,6 +23,7 @@ mkdir -p logs "$REPORTS_DIR"
 STATE=".last-run"       # epoch seconds of the most recent slot we completed
 ATTEMPTS=".attempts"    # "<slot-epoch> <failure-count>" for the slot in progress
 LOCKDIR=".run.lock"
+PAUSED=".paused"        # exists while scheduled runs are paused (MacBar's switch)
 
 notify() {  # $1 = title, $2 = message
   # Set NOTIFY=0 in config.env, or in the environment, when exercising the gate by
@@ -36,6 +37,11 @@ due=$(most_recent_due_slot "$now")
 
 last=0
 [ -f "$STATE" ] && last=$(cat "$STATE")
+
+# Paused — the job search section is switched off in MacBar. --force still runs.
+if [ "${1:-}" != "--force" ] && [ -e "$PAUSED" ]; then
+  exit 0
+fi
 
 # Nothing has come due since the last completed run — quiet no-op.
 if [ "${1:-}" != "--force" ] && [ "$due" -le "$last" ]; then

@@ -136,9 +136,17 @@ Mac is asleep or shut down is lost. This design catches up instead — a missed
 slot runs at the first heartbeat after the machine wakes. A failed run is retried
 up to `MAX_ATTEMPTS` times, then abandoned so a hard failure cannot loop.
 
-A `.run.lock` directory guarantees one search at a time. `.last-run`, `.attempts`
-and `.run.lock` are the whole of the runtime state, and none of them are
-committed.
+A `.run.lock` directory guarantees one search at a time.
+
+Switching the job search section off in MacBar pauses the schedule: the section
+writes a `.paused` file, and the runner exits at every heartbeat while it is
+there. Switching it back on removes the file, and the most recent slot that came
+due during the pause runs at the next heartbeat, as after a sleep. A search in
+flight when the switch goes off is left to finish, and `--force` runs even while
+paused. To pause without MacBar, `touch .paused`; `rm .paused` resumes.
+
+`.last-run`, `.attempts`, `.run.lock` and `.paused` are the whole of the runtime
+state, and none of them are committed.
 
 ## Layout
 

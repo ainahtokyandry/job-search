@@ -6,6 +6,9 @@
 //   .run.lock    a directory that exists only while a search is in flight
 //   .attempts    "<slot-epoch> <failure-count>" while a slot is being retried
 //
+// and writes one of its own: .paused, which exists while the section is switched
+// off and makes the runner skip its scheduled searches.
+//
 // The checkout is found through JOBSEARCH_DIR, then the `jobSearchDir`
 // preference the installer writes, then ~/Projects/job-search. When none of them
 // holds a checkout the section disappears rather than showing a broken reading —
@@ -123,17 +126,23 @@ final class JobSearchSection: NSObject, BarSection {
 
     func activate(onUpdate: @escaping () -> Void) {
         self.onUpdate = onUpdate
+        if let dir = projectDir { try? FileManager.default.removeItem(atPath: dir + "/.paused") }
         read()
         timer = Timer.scheduledTimer(withTimeInterval: 20, repeats: true) { [weak self] _ in
             self?.read()
         }
     }
 
-    /// Switched off in MacBar: stop watching the runner's files. The scheduled
-    /// searches themselves belong to launchd and carry on.
+    /// Switched off in MacBar: stop watching the runner's files, and pause the
+    /// scheduled searches. launchd still wakes the runner, which sees .paused and
+    /// exits. A search already in flight is left to finish.
     func deactivate() {
         timer?.invalidate()
         timer = nil
+        if let dir = projectDir {
+            FileManager.default.createFile(atPath: dir + "/.paused",
+                contents: Data("Scheduled searches are paused: the job search section is switched off in MacBar.\n".utf8))
+        }
     }
 
     func refresh(force: Bool) { read() }

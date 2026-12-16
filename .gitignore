@@ -8,6 +8,7 @@ logs/
 .last-run
 .attempts
 .run.lock
+.paused
 
 # CVs or any other personal document dropped in the folder
 *.pdf
